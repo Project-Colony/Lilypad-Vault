@@ -6,6 +6,13 @@ From 0.2.0 on, entries are written by release-please from the Conventional
 Commits merged into main. The project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.3](https://github.com/Project-Colony/Lilypad-Vault/compare/v0.3.2...v0.3.3) (2026-12-18)
+
+
+### Fixes
+
+* **deps:** bump the cargo-minor group across 1 directory with 52 updates ([#44](https://github.com/Project-Colony/Lilypad-Vault/issues/44)) ([4dc1eee](https://github.com/Project-Colony/Lilypad-Vault/commit/4dc1eeeab2fa7abcdbe450da178db7bb8b71f16b))
+
 ## [0.3.2](https://github.com/Project-Colony/Lilypad-Vault/compare/v0.3.1...v0.3.2) (2026-12-04)
 
 
