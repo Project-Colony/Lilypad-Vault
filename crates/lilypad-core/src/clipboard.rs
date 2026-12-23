@@ -5,6 +5,9 @@
 //!
 //! On Linux, includes a shell-based fallback (`wl-copy`, `xclip`, `xsel`) when
 //! `arboard` fails, which is common on Wayland compositors and some X11 setups.
+//!
+//! Every copy is marked as secret where the system allows it, so that clipboard
+//! histories leave it out. `xclip` and `xsel` have no such mark.
 
 use anyhow::{anyhow, Result};
 use arboard::Clipboard;
@@ -21,6 +24,31 @@ static CLIPBOARD_GENERATION: AtomicU64 = AtomicU64::new(0);
 
 // ── Linux shell fallback ───────────────────────────────────────────────
 
+/// A program and its arguments.
+#[cfg(target_os = "linux")]
+type Tool = (&'static str, &'static [&'static str]);
+
+/// The programs that copy, in the order to try them. `wl-copy` refuses
+/// `--sensitive` before version 2.3.0, so the plain call comes right after.
+#[cfg(target_os = "linux")]
+fn copy_tools(session_type: &str) -> &'static [Tool] {
+    if session_type == "wayland" {
+        &[
+            ("wl-copy", &["--sensitive"]),
+            ("wl-copy", &[]),
+            ("xclip", &["-selection", "clipboard"]),
+            ("xsel", &["--clipboard", "--input"]),
+        ]
+    } else {
+        &[
+            ("xclip", &["-selection", "clipboard"]),
+            ("xsel", &["--clipboard", "--input"]),
+            ("wl-copy", &["--sensitive"]),
+            ("wl-copy", &[]),
+        ]
+    }
+}
+
 /// Try to copy text using shell commands (Linux only).
 /// Attempts, in order: `wl-copy` (Wayland), `xclip` (X11), `xsel` (X11).
 #[cfg(target_os = "linux")]
@@ -31,23 +59,9 @@ fn shell_copy(value: &str) -> Result<()> {
     // Detect session type to pick the best tool first
     let session_type = std::env::var("XDG_SESSION_TYPE").unwrap_or_default();
 
-    let tools: &[(&str, &[&str])] = if session_type == "wayland" {
-        &[
-            ("wl-copy", &[]),
-            ("xclip", &["-selection", "clipboard"]),
-            ("xsel", &["--clipboard", "--input"]),
-        ]
-    } else {
-        &[
-            ("xclip", &["-selection", "clipboard"]),
-            ("xsel", &["--clipboard", "--input"]),
-            ("wl-copy", &[]),
-        ]
-    };
-
     let mut last_err = String::new();
 
-    for (cmd, args) in tools {
+    for (cmd, args) in copy_tools(&session_type) {
         match Command::new(cmd)
             .args(*args)
             .stdin(Stdio::piped())
@@ -113,6 +127,22 @@ fn shell_get() -> Option<String> {
 
 // ── Core clipboard operations ──────────────────────────────────────────
 
+/// Copy text through arboard, marked as secret for clipboard histories.
+fn arboard_copy(value: &str) -> std::result::Result<(), arboard::Error> {
+    #[cfg(target_vendor = "apple")]
+    use arboard::SetExtApple as _;
+    #[cfg(all(unix, not(target_vendor = "apple")))]
+    use arboard::SetExtLinux as _;
+    #[cfg(windows)]
+    use arboard::SetExtWindows as _;
+
+    let mut clipboard = Clipboard::new()?;
+    let set = clipboard.set().exclude_from_history();
+    #[cfg(windows)]
+    let set = set.exclude_from_cloud().exclude_from_monitoring();
+    set.text(value.to_string())
+}
+
 /// On Linux, prefer shell tools over arboard.
 ///
 /// arboard often reports success on Wayland but doesn't actually populate
@@ -129,11 +159,9 @@ pub fn copy_to_clipboard(value: &str) -> Result<()> {
         Err(shell_err) => {
             // Shell tools not available, fall back to arboard
             eprintln!("[clipboard] shell tools failed ({shell_err}), trying arboard");
-            Clipboard::new()
-                .and_then(|mut cb| cb.set_text(value.to_string()))
-                .map_err(|arboard_err| {
-                    anyhow!("clipboard failed: shell: {shell_err}, arboard: {arboard_err}")
-                })?;
+            arboard_copy(value).map_err(|arboard_err| {
+                anyhow!("clipboard failed: shell: {shell_err}, arboard: {arboard_err}")
+            })?;
             CLIPBOARD_GENERATION.fetch_add(1, Ordering::SeqCst);
             Ok(())
         }
@@ -143,9 +171,7 @@ pub fn copy_to_clipboard(value: &str) -> Result<()> {
 /// Copy text to the system clipboard (non-Linux: arboard only).
 #[cfg(not(target_os = "linux"))]
 pub fn copy_to_clipboard(value: &str) -> Result<()> {
-    Clipboard::new()
-        .and_then(|mut cb| cb.set_text(value.to_string()))
-        .map_err(|err| anyhow!("clipboard unavailable: {err}"))?;
+    arboard_copy(value).map_err(|err| anyhow!("clipboard unavailable: {err}"))?;
     CLIPBOARD_GENERATION.fetch_add(1, Ordering::SeqCst);
     Ok(())
 }
@@ -313,6 +339,20 @@ impl Drop for ClipboardGuard {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn wl_copy_marks_the_copy_as_secret_before_anything_else() {
+        for session in ["wayland", "x11", ""] {
+            let calls: Vec<_> = copy_tools(session)
+                .iter()
+                .filter(|(program, _)| *program == "wl-copy")
+                .map(|(_, arguments)| *arguments)
+                .collect();
+            assert_eq!(calls, [&["--sensitive"][..], &[]], "{session:?}");
+        }
+        assert_eq!(copy_tools("wayland")[0].0, "wl-copy");
+    }
 
     #[test]
     fn test_clear_clipboard_after_returns_receiver() {
