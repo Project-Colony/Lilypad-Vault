@@ -6,6 +6,14 @@ From 0.2.0 on, entries are written by release-please from the Conventional
 Commits merged into main. The project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.5](https://github.com/Project-Colony/Lilypad-Vault/compare/v0.3.4...v0.3.5) (2026-12-31)
+
+
+### Fixes
+
+* **deps:** bump windows-registry from 0.6.1 to 0.101.0 ([#51](https://github.com/Project-Colony/Lilypad-Vault/issues/51)) ([b737eba](https://github.com/Project-Colony/Lilypad-Vault/commit/b737ebae6fe03b8329e870d0f18665c6efc9df30))
+* **deps:** update zbus and zvariant for three security advisories ([#53](https://github.com/Project-Colony/Lilypad-Vault/issues/53)) ([43b4f2f](https://github.com/Project-Colony/Lilypad-Vault/commit/43b4f2fac971d9d2a922b877bb705fa152f76db0))
+
 ## [0.3.4](https://github.com/Project-Colony/Lilypad-Vault/compare/v0.3.3...v0.3.4) (2026-12-25)
 
 
