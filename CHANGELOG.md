@@ -6,6 +6,14 @@ From 0.2.0 on, entries are written by release-please from the Conventional
 Commits merged into main. The project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.6](https://github.com/Project-Colony/Lilypad-Vault/compare/v0.3.5...v0.3.6) (2027-01-01)
+
+
+### Fixes
+
+* **deps:** bump the cargo-minor group across 1 directory with 17 updates ([#62](https://github.com/Project-Colony/Lilypad-Vault/issues/62)) ([bc0fbbb](https://github.com/Project-Colony/Lilypad-Vault/commit/bc0fbbbce4175dde43e1088c918be51a0ecf2910))
+* **deps:** bump zbus from 5.19.2 to 5.19.3 ([#59](https://github.com/Project-Colony/Lilypad-Vault/issues/59)) ([9827047](https://github.com/Project-Colony/Lilypad-Vault/commit/98270471687127187b3836c5056559ace5238736))
+
 ## [0.3.5](https://github.com/Project-Colony/Lilypad-Vault/compare/v0.3.4...v0.3.5) (2026-12-31)
 
 
