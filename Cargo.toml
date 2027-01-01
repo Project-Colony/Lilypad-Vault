@@ -54,7 +54,7 @@ ratatui = "0.30.2"
 # need no system OpenSSL. `form` provides RequestBuilder::form, used by the
 # OAuth device flow and the token refresh.
 reqwest = { version = "0.13.5", features = ["blocking", "form"] }
-rpassword = "7.5.5"
+rpassword = "8.0.0"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 sha1 = "0.11.0"
